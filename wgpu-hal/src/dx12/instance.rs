@@ -26,7 +26,14 @@ impl crate::Instance for super::Instance {
 
         device_factory.enable_debug_layer(&lib_main, desc.flags);
 
-        let (lib_dxgi, factory) = auxil::dxgi::factory::create_factory(desc.flags)?;
+        let (lib_dxgi, mut factory) = auxil::dxgi::factory::create_factory(desc.flags)?;
+
+        // If NVIDIA Streamline's interposer is already loaded in this process (e.g. the host called
+        // `slInit` before creating the wgpu Instance), upgrade this factory in place to an SL proxy
+        // so the swapchains it creates — and their `Present` — are SL proxies that drive DLSS Frame
+        // Generation. This is a runtime-guarded no-op when the interposer is not loaded, so stock
+        // wgpu is completely unaffected. See `super::streamline`.
+        unsafe { super::streamline::upgrade_factory(&mut factory) };
 
         // Create IDXGIFactoryMedia
         let factory_media = lib_dxgi.create_factory_media().ok();

@@ -83,6 +83,7 @@ mod instance;
 mod pipeline_desc;
 mod sampler;
 mod shader_compilation;
+mod streamline;
 mod suballocation;
 mod types;
 mod view;
